@@ -7,6 +7,7 @@
     };
     flakelight-treefmt = {
       url = "github:m15a/flakelight-treefmt";
+      inputs.flakelight.inputs.nixpkgs.follows = "nixpkgs";
     };
   };
   outputs =
@@ -40,14 +41,12 @@
         ];
       };
 
-      treefmtConfig = {
-        programs = {
-          nixfmt = {
-            enable = true;
-            strict = true;
-          };
-          rustfmt.enable = true;
+      treefmtConfig.programs = {
+        nixfmt = {
+          enable = true;
+          strict = true;
         };
+        rustfmt.enable = true;
       };
     };
 }
