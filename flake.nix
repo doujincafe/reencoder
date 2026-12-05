@@ -5,59 +5,49 @@
       url = "github:nix-community/naersk";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
+    flakelight-treefmt = {
+      url = "github:m15a/flakelight-treefmt";
     };
-    flake-parts.url = "github:hercules-ci/flake-parts";
   };
   outputs =
-    inputs@{ flake-parts, ... }:
-    flake-parts.lib.mkFlake { inherit inputs; } {
-      imports = [ inputs.treefmt-nix.flakeModule ];
-      systems = [
-        "aarch64-darwin"
-        "aarch64-linux"
-        "x86_64-darwin"
-        "x86_64-linux"
-      ];
-      perSystem =
-        { pkgs, ... }:
+    {
+      self,
+      flakelight-treefmt,
+      naersk,
+      ...
+    }:
+    flakelight-treefmt ./. {
+      inputs.self = self;
+
+      package =
+        pkgs:
         let
-          naersk' = pkgs.callPackage inputs.naersk { };
-          nativeBuildInputs' = with pkgs; [
-            cargo
-            cmake
-            flac
-            rustc
-            sqlite
-          ];
+          naersk' = pkgs.callPackage naersk { };
         in
-        {
-          packages.default = naersk'.buildPackage {
-            src = ./.;
-            nativeBuildInputs = nativeBuildInputs';
-          };
-
-          devShells.default = pkgs.mkShell {
-            nativeBuildInputs = nativeBuildInputs';
-            packages = with pkgs; [
-              nixd
-              nixfmt
-              rust-analyzer
-              rustfmt
-              clippy
-            ];
-          };
-
-          treefmt = {
-            projectRootFile = "flake.nix";
-            programs = {
-              nixfmt.enable = true;
-              rustfmt.enable = true;
-              taplo.enable = true;
-            };
-          };
+        naersk'.buildPackage {
+          src = ./.;
+          nativeBuildInputs = [ pkgs.cmake ];
         };
+
+      devShell = pkgs: {
+        packages = with pkgs; [
+          cargo
+          clippy
+          cmake
+          nil
+          rust-analyzer
+          rustc
+        ];
+      };
+
+      treefmtConfig = {
+        programs = {
+          nixfmt = {
+            enable = true;
+            strict = true;
+          };
+          rustfmt.enable = true;
+        };
+      };
     };
 }
